@@ -162,6 +162,114 @@ justify-content:center;
 
   border-top:1px solid #edf0f3;
 }
+
+  /* 장치사별 Summary 숫자/헤더 정렬 보정 */
+  .vendor-grid .row {
+    grid-template-columns: 1.3fr .82fr .68fr .76fr .94fr;
+  }
+  .vendor-grid .row.hdr > span.right,
+  .vendor-grid .row > span.right,
+  .vendor-grid .row > b.right,
+  .vendor-grid .row > div.right,
+  .vendor-grid .row > .cell {
+    width: 100%;
+    text-align: center !important;
+    justify-content: center !important;
+  }
+  .vendor-grid .row.hdr > span.right {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .vendor-grid .row .bar {
+    width: 100%;
+  }
+
+  /* 장치사별 Summary - 가로 Grid 정렬, 세로선 없음, 진행률 Bar 축소 */
+  .vendor-grid .table .row {
+    display:grid;
+    grid-template-columns:1.3fr .82fr .68fr .76fr .94fr;
+    column-gap:4px;
+    align-items:center;
+    border-left:0 !important;
+    border-right:0 !important;
+  }
+  .vendor-grid .table .row > * {
+    min-width:0;
+    border-left:0 !important;
+    border-right:0 !important;
+  }
+  .vendor-grid .row.hdr > span.right,
+  .vendor-grid .row > span.right,
+  .vendor-grid .row > b.right,
+  .vendor-grid .row > div.right,
+  .vendor-grid .row > .cell {
+    width:100%;
+    text-align:center !important;
+    justify-content:center !important;
+  }
+  .vendor-grid .row .right .bar {
+    width:72%;
+    max-width:82px;
+    margin:5px auto 0;
+  }
+  @media(max-width:560px){
+    .vendor-grid .row .right .bar{width:68%;max-width:62px;}
+  }
+
+/* Summary grid exact alignment fix */
+.vendor-card .table .row{grid-template-columns:1.45fr .92fr .62fr .72fr .92fr !important;column-gap:0 !important;}
+.vendor-card .table .row > span{width:100%;box-sizing:border-box;}
+.vendor-card .table .row.hdr > span:nth-child(n+2),
+.vendor-card .table .row:not(.hdr) > span:nth-child(n+2){text-align:center !important;justify-self:stretch !important;}
+.vendor-card .table .row .right{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center !important;}
+.vendor-card .table .row .bar{width:68% !important;max-width:70px !important;margin:5px auto 0 !important;}
+.vendor-card .table .row > *{border-left:0 !important;border-right:0 !important;}
+
+/* ONLY summary column alignment fix: preserve card/actions/layout */
+.vendor-grid .card .table .row{
+  display:grid !important;
+  grid-template-columns:minmax(120px,1.55fr) minmax(78px,.85fr) minmax(55px,.62fr) minmax(62px,.70fr) minmax(82px,.90fr) !important;
+  column-gap:0 !important;
+  align-items:center !important;
+}
+.vendor-grid .card .table .row > *{
+  min-width:0 !important;
+  box-sizing:border-box !important;
+  border-left:0 !important;
+  border-right:0 !important;
+}
+.vendor-grid .card .table .row > :nth-child(n+2){
+  width:100% !important;
+  text-align:center !important;
+  justify-self:stretch !important;
+}
+.vendor-grid .card .table .row > .cell{
+  display:grid !important;
+  grid-template-columns:1fr auto 1fr !important;
+  align-items:center !important;
+  width:100% !important;
+}
+.vendor-grid .card .table .row > .cell > b,
+.vendor-grid .card .table .row > .cell > span:not(.pen){
+  grid-column:2 !important;
+  justify-self:center !important;
+}
+.vendor-grid .card .table .row > .cell > .pen{
+  grid-column:3 !important;
+  justify-self:end !important;
+}
+.vendor-grid .card .table .row > .right{
+  width:100% !important;
+  text-align:center !important;
+  justify-content:center !important;
+  align-items:center !important;
+}
+.vendor-grid .card .table .row .bar{
+  width:64% !important;
+  max-width:66px !important;
+  margin:5px auto 0 !important;
+}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
@@ -301,7 +409,7 @@ class="vedit"
 onclick="notifyVendor('${v.id}')"
 title="완료 알리기">
 🔔
-</button></div><div class="rate-box"><div class="rate"><b>${m.progress.toFixed(1)}%</b><small>${delta}</small></div></div></div><div class="table"><div class="row hdr"><div class="row-label"><span>구분</span>${v.edit?`<button class="item-add-btn" onclick="openName('additem','${v.id}')">${PLUS}항목 추가</button>`:''}</div><span class="right">전체 수량</span><span class="right">금일</span><span class="right">누적</span><span class="right">진행률</span></div>${v.items.map(x=>itemRow(v,x)).join('')}<div class="row total tone${i%4}"><b>TOTAL</b><div class="cell"><b>${cv(m.total)}</b>${ebtn(v.edit,`openTotal('${v.id}','total')`,'TOTAL 전체 수량 수정')}</div><b class="right">${cv(m.today)}</b><div class="cell"><b>${cv(m.cum)}</b>${ebtn(v.edit,`openTotal('${v.id}','cum')`,'TOTAL 누적 수량 수정')}</div><div class="right"><b>${m.progress.toFixed(1)}%</b><div class="bar"><span style="width:${Math.min(m.progress,100)}%"></span></div></div></div><div class="card-actions"><button onclick="openToday('${v.id}')">${TRUCK}금일 반입 입력</button><button onclick="resetVendor('${v.id}')">${RESET}금일 수량 초기화</button><button onclick="showVendorHistory('${v.id}')">${HISTORY}반입 이력</button></div></div></article>`}function toggleVendor(id){const v=vend(id);v.edit=!v.edit;save()}function itemRow(v,x){const p=x.total?x.cum/x.total*100:0;return `<div class="row"><div class="item"><b>${esc(x.label)}</b>${ebtn(v.edit,`openItemEditor('${v.id}','${x.id}')`,'항목 관리')}</div><div class="cell">${cv(x.total)}${ebtn(v.edit,`openQty('${v.id}','${x.id}','total')`,'전체 수량 수정')}</div><span class="right">${cv(x.today)}</span><div class="cell">${cv(x.cum)}${ebtn(v.edit,`openQty('${v.id}','${x.id}','cum')`,'누적 수량 수정')}</div><div class="right">${p.toFixed(1)}%<div class="bar"><span style="width:${Math.min(p,100)}%"></span></div></div></div>`}
+</button></div><div class="rate-box"><div class="rate"><b>${m.progress.toFixed(1)}%</b><small>${delta}</small></div></div></div><div class="table"><div class="row hdr"><div class="row-label"><span>구분</span>${v.edit?`<button class="item-add-btn" onclick="openName('additem','${v.id}')">${PLUS}항목 추가</button>`:''}</div><span class="right">전체 수량</span><span class="right">금일</span><span class="right">누적</span><span class="right">진행률</span></div>${v.items.map(x=>itemRow(v,x)).join('')}<div class="row total tone${i%4}"><b>TOTAL</b><div class="cell"><b>${cv(m.total)}</b>${ebtn(v.edit,`openTotal('${v.id}','total')`,'TOTAL 전체 수량 수정')}</div><b class="right">${cv(m.today)}</b><div class="cell"><b>${cv(m.cum)}</b>${ebtn(v.edit,`openTotal('${v.id}','cum')`,'TOTAL 누적 수량 수정')}</div><div class="right"><b>${m.progress.toFixed(1)}%</b><div class="bar"><span style="width:${Math.min(m.progress,100)}%"></span></div></div></div><div class="card-actions"><button onclick="openToday('${v.id}')">${TRUCK}금일 반입 입력</button><button onclick="resetVendor('${v.id}')">${RESET}금일 수량 초기화</button><button onclick="showVendorHistory('${v.id}')">${HISTORY}반입 이력</button></div></div></article>`}function toggleVendor(id){const v=vend(id);v.edit=!v.edit;save()}function itemRow(v,x){const p=x.total?x.cum/x.total*100:0;return `<div class="row"><div class="item"><b>${esc(x.label)}</b>${ebtn(v.edit,`openItemEditor('${v.id}','${x.id}')`,'항목 관리')}</div><div class="cell"><b>${cv(x.total)}</b>${ebtn(v.edit,`openQty('${v.id}','${x.id}','total')`,'전체 수량 수정')}</div><b class="right">${cv(x.today)}</b><div class="cell"><b>${cv(x.cum)}</b>${ebtn(v.edit,`openQty('${v.id}','${x.id}','cum')`,'누적 수량 수정')}</div><div class="right"><b>${p.toFixed(1)}%</b><div class="bar"><span style="width:${Math.min(p,100)}%"></span></div></div></div>`}
 function modal(title,body){modalTitle.textContent=title;modalBody.innerHTML=body;modalBg.classList.add('show')}function closeModal(){modalBg.classList.remove('show')}function actions(saveFn,delFn=''){return `<div class="modal-actions ${delFn?'three':''}"><button class="secondary" onclick="closeModal()">취소</button>${delFn?`<button class="danger" onclick="${delFn}">삭제</button>`:''}<button class="primary" onclick="${saveFn}">저장</button></div>`}let F={};function openName(type,a='',b=''){F={type,a,b};let val='',title='이름 편집',label='이름';if(type==='part'){val=part(a).name;title='공종명 변경';label='공종명'}if(type==='vendor'){val=vend(a).name;title='업체명 변경';label='업체명'}if(type==='item'){val=vend(a).items.find(x=>x.id===b).label;title='항목명 변경';label='항목명'}if(type==='addpart'){title='공종 추가';label='공종명'}if(type==='addvendor'){title='업체 추가';label='업체명'}if(type==='additem'){title='항목 추가';label='항목명'}modal(title,`<label class="field">${label}<input id="inputName" value="${esc(val)}"></label>${actions('saveName()')}`)}function saveName(){const n=inputName.value.trim();if(!n)return toast('이름을 입력하세요.');if(F.type==='part')part(F.a).name=n;if(F.type==='vendor')vend(F.a).name=n;if(F.type==='item')vend(F.a).items.find(x=>x.id===F.b).label=n;if(F.type==='addpart')S.parts.push({id:uid('p'),name:n,vendors:[]});if(F.type==='addvendor')part(F.a).vendors.push(vendor(n));if(F.type==='additem')vend(F.a).items.push(item(n));closeModal();save()}function askPartDelete(id){const p=part(id);modal('공종 삭제 확인',`<div class="warn">${esc(p.name)} 공종을 정말 삭제하시겠습니까?<br><span style="font-size:12px">소속 업체와 데이터도 함께 삭제됩니다.</span></div><div class="modal-actions"><button class="secondary" onclick="closeModal()">취소</button><button class="danger" onclick="deletePart('${id}')">삭제</button></div>`)}function deletePart(id){S.parts=S.parts.filter(p=>p.id!==id);if(S.active===id)S.active='all';closeModal();save()}function openVendorEditor(id){const v=vend(id);F={type:'vendor',a:id};modal('업체 관리',`<label class="field">업체명<input id="inputName" value="${esc(v.name)}"></label>${actions('saveName()',`askVendorDelete('${id}')`)}`)}function askVendorDelete(id){const v=vend(id);modal('업체 삭제 확인',`<div class="warn">${esc(v.name)} 업체와 모든 항목을 삭제하시겠습니까?</div><div class="modal-actions"><button class="secondary" onclick="openVendorEditor('${id}')">이전</button><button class="danger" onclick="deleteVendor('${id}')">삭제</button></div>`)}function deleteVendor(id){S.parts.forEach(p=>p.vendors=p.vendors.filter(v=>v.id!==id));closeModal();save()}function openItemEditor(vid,iid){const x=vend(vid).items.find(x=>x.id===iid);F={type:'item',a:vid,b:iid};modal('항목 관리',`<label class="field">항목명<input id="inputName" value="${esc(x.label)}"></label>${actions('saveName()',`askItemDelete('${vid}','${iid}')`)}`)}function askItemDelete(vid,iid){modal('항목 삭제 확인',`<div class="warn">해당 항목을 정말 삭제하시겠습니까?</div><div class="modal-actions"><button class="secondary" onclick="openItemEditor('${vid}','${iid}')">이전</button><button class="danger" onclick="deleteItem('${vid}','${iid}')">삭제</button></div>`)}function deleteItem(vid,iid){vend(vid).items=vend(vid).items.filter(x=>x.id!==iid);closeModal();save()}function openQty(vid,iid,mode){const x=vend(vid).items.find(x=>x.id===iid),value=mode==='total'?x.total:x.cum;F={type:'qty',a:vid,b:iid,mode};modal(mode==='total'?'전체 수량 수정':'누적 수량 수정',`<label class="field">수량<input id="inputQty" type="number" min="0" value="${value||''}" placeholder="수량 입력"></label>${actions('saveQty()')}`)}function saveQty(){const x=vend(F.a).items.find(x=>x.id===F.b),n=Math.max(0,Math.floor(Number(inputQty.value)||0));F.mode==='total'?x.total=n:x.cum=n;closeModal();save()}function openTotal(vid,mode){const v=vend(vid),m=sum([v]),value=mode==='total'?m.total:m.cum;F={type:'total',a:vid,mode};modal(mode==='total'?'TOTAL 전체 수량 수정':'TOTAL 누적 수량 수정',`<label class="field">수량<input id="inputQty" type="number" min="0" value="${value||''}" placeholder="수량 입력"></label><p style="font-size:11px;color:#7b879b">차액은 첫 번째 항목에 반영됩니다.</p>${actions('saveTotal()')}`)}function saveTotal(){const v=vend(F.a);if(!v.items.length)return toast('항목을 추가하세요.');const n=Math.max(0,Math.floor(Number(inputQty.value)||0)),others=v.items.slice(1).reduce((a,x)=>a+(F.mode==='total'?x.total:x.cum),0);if(n<others)return toast('나머지 항목 합계보다 작을 수 없습니다.');F.mode==='total'?v.items[0].total=n-others:v.items[0].cum=n-others;closeModal();save()}function openToday(id){F={type:'today',a:id};const v=vend(id);modal('금일 반입 입력',`<div class="form-grid">${v.items.map(x=>`<label class="field">${esc(x.label)}<input class="today" data-id="${x.id}" type="number" value="" placeholder="수량 입력"></label>`).join('')}</div>${actions('saveToday()')}`)}function saveToday(){const v=vend(F.a);document.querySelectorAll('.today').forEach(e=>{const x=v.items.find(x=>x.id===e.dataset.id),n=Math.max(0,Math.floor(Number(e.value)||0));x.today=n;x.cum+=n;if(n)v.history.unshift({date:new Date().toISOString(),item:x.label,qty:n})});closeModal();save()}function resetVendor(id){vend(id).items.forEach(x=>x.today=0);save();toast('금일 수량만 초기화했습니다.')}function resetPart(id){part(id).vendors.forEach(v=>v.items.forEach(x=>x.today=0));save();toast('금일 수량만 초기화했습니다.')}function showVendorHistory(id){showHistory(vend(id).name,vend(id).history)}function showPartHistory(id){const p=part(id),rows=p.vendors.flatMap(v=>v.history.map(h=>({...h,vendor:v.name}))).sort((a,b)=>b.date.localeCompare(a.date));showHistory(p.name+' 반입 이력',rows)}function showHistory(title,rows){modal(title,rows.length?`<table class="history"><thead><tr><th>일시</th><th>업체</th><th>항목</th><th>수량</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${new Date(r.date).toLocaleString('ko-KR')}</td><td>${r.vendor||'-'}</td><td>${esc(r.item)}</td><td><b>${r.qty} EA</b></td></tr>`).join('')}</tbody></table>`:'<div class="empty">반입 이력이 없습니다.</div>')}async function saveFullScreenshot(){if(typeof html2canvas!=='function'){toast('화면 저장 모듈을 불러오지 못했습니다.');return}const root=document.querySelector('.app');document.body.classList.add('capture-mode');await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));try{const width=Math.ceil(Math.max(root.scrollWidth,root.getBoundingClientRect().width)),height=Math.ceil(root.scrollHeight),canvas=await html2canvas(root,{backgroundColor:'#f6f5fa',scale:Math.min(2,window.devicePixelRatio||1.5),useCORS:true,allowTaint:false,logging:false,removeContainer:true,scrollX:0,scrollY:-window.scrollY,windowWidth:width,windowHeight:height,onclone:doc=>{doc.body.classList.add('capture-mode');doc.querySelectorAll('svg').forEach(svg=>{svg.style.visibility='visible';svg.style.opacity='1';svg.setAttribute('xmlns','http://www.w3.org/2000/svg')})}});const png=await new Promise(resolve=>canvas.toBlob(resolve,'image/png',1));if(png){await deliverImage(png,'png');return}const jpg=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.96));if(jpg){await deliverImage(jpg,'jpg');return}toast('이미지 생성에 실패했습니다.')}catch(e){console.error(e);toast('화면 저장 중 오류가 발생했습니다.')}finally{document.body.classList.remove('capture-mode')}}async function deliverImage(blob,ext){const stamp=new Date().toISOString().replace(/[:.]/g,'-').slice(0,19),page=S.active==='all'?'전체현황':part(S.active)?.name||'현황',type=ext==='png'?'image/png':'image/jpeg',file=new File([blob],`UT_System_${page}_${stamp}.${ext}`,{type});if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'UT SYSTEM 장비 반입 현황'});toast('이미지 저장 또는 공유 메뉴를 열었습니다.');return}catch(e){if(e.name==='AbortError')return}}const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=file.name;a.style.display='none';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);toast(`${ext.toUpperCase()} 이미지로 저장했습니다.`)}
         async function loadFromSupabase() {
   const { data, error } = await dbClient
