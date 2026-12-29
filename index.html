@@ -87,7 +87,7 @@ font-weight:700;
   color:#ef4444;
   font-size:13px;
 }
-  .login-links{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:15px}
+  .login-links{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:15px}
   .login-card .login-text-link{display:inline-block;width:auto;margin:0;padding:4px 0;border:0;background:transparent;color:#6652a8;font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap;cursor:pointer}
   .login-card .login-text-link:hover{background:transparent;color:#4c1d95;text-decoration:underline}
   .password-change-panel{margin-top:18px;padding-top:16px;border-top:1px solid #eee}
@@ -513,16 +513,37 @@ date.textContent = `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}
 loadFromSupabase();
 startRealtime();
 
-// 비밀번호는 이 브라우저에만 저장됩니다. 기존 Supabase 장비 데이터는 변경하지 않습니다.
-const PASSWORD_STORAGE_KEY = 'ut-system-login-password-v1';
-const DEFAULT_APP_PASSWORD = '1111';
-function getAppPassword() {
-  try { return localStorage.getItem(PASSWORD_STORAGE_KEY) ?? DEFAULT_APP_PASSWORD; }
-  catch (e) { return DEFAULT_APP_PASSWORD; }
+// 공통 비밀번호 해시는 ut_app_state 테이블의 별도 id 행에 저장합니다.
+// 주의: 공개 anon 키를 쓰는 프런트엔드 방식은 보안 인증을 대체하지 않습니다.
+const AUTH_ROW_ID = 'ut-login-password';
+let passwordHash = null;
+let passwordReady = false;
+let passwordLoadError = false;
+async function hashLoginPassword(value) {
+  const bytes = new TextEncoder().encode(value);
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2,'0')).join('');
 }
-function login() {
+async function loadServerPassword() {
+  passwordReady = false;
+  passwordLoadError = false;
+  try {
+    const {data,error} = await dbClient.from('ut_app_state').select('state').eq('id',AUTH_ROW_ID).maybeSingle();
+    if (error) throw error;
+    passwordHash = data?.state?.passwordHash || await hashLoginPassword('1111');
+    passwordReady = true;
+    document.getElementById('loginError').textContent = '';
+  } catch (e) {
+    passwordLoadError = true;
+    console.error('비밀번호 서버 조회 오류',e);
+    document.getElementById('loginError').textContent = '서버 연결을 확인할 수 없습니다. 잠시 후 다시 시도하세요.';
+  }
+}
+async function login() {
+  await loadServerPassword(); // 매번 서버 최신값 확인
+  if (!passwordReady) return;
   const value = document.getElementById('passwordInput').value;
-  if (value === getAppPassword()) {
+  if (await hashLoginPassword(value) === passwordHash) {
     document.getElementById('loginError').textContent = '';
     document.getElementById('loginScreen').style.display = 'none';
   } else {
@@ -542,32 +563,41 @@ document.getElementById('changePasswordBtn').addEventListener('click', () => {
   if (!changePanel.hidden) document.getElementById('currentPassword').focus();
 });
 document.getElementById('cancelPasswordBtn').addEventListener('click', closePasswordChange);
-document.getElementById('savePasswordBtn').addEventListener('click', () => {
-  const current = document.getElementById('currentPassword').value;
-  const next = document.getElementById('newPassword').value;
-  const confirm = document.getElementById('confirmPassword').value;
-  if (current !== getAppPassword()) {
-    changeError.textContent = '현재 비밀번호가 올바르지 않습니다.'; return;
-  }
-  if (!next) {
-    changeError.textContent = '새 비밀번호를 입력하세요.'; return;
-  }
-  if (next !== confirm) {
-    changeError.textContent = '새 비밀번호 확인이 일치하지 않습니다.'; return;
-  }
+document.getElementById('savePasswordBtn').addEventListener('click', async () => {
+  const saveBtn = document.getElementById('savePasswordBtn');
+  saveBtn.disabled = true;
   try {
-    localStorage.setItem(PASSWORD_STORAGE_KEY, next);
+    await loadServerPassword();
+    if (!passwordReady) { changeError.textContent = '서버 연결 실패로 변경할 수 없습니다.'; return; }
+    const current = document.getElementById('currentPassword').value;
+    const next = document.getElementById('newPassword').value;
+    const confirm = document.getElementById('confirmPassword').value;
+    if (await hashLoginPassword(current) !== passwordHash) {
+      changeError.textContent = '현재 비밀번호가 올바르지 않습니다.'; return;
+    }
+    if (!next) { changeError.textContent = '새 비밀번호를 입력하세요.'; return; }
+    if (next !== confirm) { changeError.textContent = '새 비밀번호 확인이 일치하지 않습니다.'; return; }
+    const nextHash = await hashLoginPassword(next);
+    const {error} = await dbClient.from('ut_app_state').upsert({
+      id: AUTH_ROW_ID,
+      state: {passwordHash:nextHash},
+      updated_at: new Date().toISOString()
+    });
+    if (error) throw error;
+    passwordHash = nextHash;
+    closePasswordChange();
+    document.getElementById('passwordInput').value = '';
+    document.getElementById('loginError').textContent = '서버에 비밀번호가 변경되었습니다. 새 비밀번호로 입장하세요.';
   } catch (e) {
-    changeError.textContent = '브라우저 저장이 차단되어 변경할 수 없습니다.'; return;
-  }
-  closePasswordChange();
-  document.getElementById('passwordInput').value = '';
-  document.getElementById('loginError').textContent = '비밀번호가 변경되었습니다. 새 비밀번호로 입장하세요.';
+    console.error('비밀번호 서버 저장 오류',e);
+    changeError.textContent = '서버 저장에 실패했습니다. DB 권한을 확인하세요.';
+  } finally { saveBtn.disabled = false; }
 });
 document.getElementById('loginBtn').addEventListener('click', login);
 document.getElementById('passwordInput').addEventListener('keydown', e => {
   if (e.key === 'Enter') login();
 });
+loadServerPassword();
 async function notifyVendor(id) {
   const v = vend(id);
 
