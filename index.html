@@ -87,7 +87,17 @@ font-weight:700;
   color:#ef4444;
   font-size:13px;
 }
-:root{--v:#6d3df5;--ink:#17233a;--muted:#718096;--bg:#f6f5fa;--shadow:0 12px 34px #20243612}*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 10% -8%,#efeaff,transparent 30%),var(--bg);font-family:Pretendard,"Noto Sans KR",Arial,sans-serif;color:var(--ink)}button,input{font:inherit}button{cursor:pointer}.app{
+  .login-links{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:15px}
+  .login-card .login-text-link{display:inline-block;width:auto;margin:0;padding:4px 0;border:0;background:transparent;color:#6652a8;font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap;cursor:pointer}
+  .login-card .login-text-link:hover{background:transparent;color:#4c1d95;text-decoration:underline}
+  .password-change-panel{margin-top:18px;padding-top:16px;border-top:1px solid #eee}
+  .password-change-panel[hidden]{display:none!important}
+  .password-change-panel h2{font-size:16px;margin:0 0 12px;color:#12284a}
+  .password-change-panel input{margin-top:9px}
+  #changePasswordError{font-size:12px;color:#ef4444;margin-top:9px}
+  .login-card .cancel-password{background:#eef0f5;color:#46516a}
+  .login-card .cancel-password:hover{background:#e2e6ef}
+  :root{--v:#6d3df5;--ink:#17233a;--muted:#718096;--bg:#f6f5fa;--shadow:0 12px 34px #20243612}*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 10% -8%,#efeaff,transparent 30%),var(--bg);font-family:Pretendard,"Noto Sans KR",Arial,sans-serif;color:var(--ink)}button,input{font:inherit}button{cursor:pointer}.app{
 width:100%;
 max-width:1180px;
 margin:auto;
@@ -291,7 +301,20 @@ placeholder="비밀번호 입력"
 입장
 </button>
  
-<div id="loginError"></div>
+  <div id="loginError" role="alert"></div>
+  <div class="login-links">
+    <button type="button" id="changePasswordBtn" class="login-text-link">비밀번호 변경</button>
+    <a class="login-text-link" href="https://utsystem.vercel.app/">포털 바로가기 ↗</a>
+  </div>
+  <div id="passwordChangePanel" class="password-change-panel" hidden>
+    <h2>비밀번호 변경</h2>
+    <input type="password" id="currentPassword" placeholder="현재 비밀번호" autocomplete="current-password">
+    <input type="password" id="newPassword" placeholder="새 비밀번호" autocomplete="new-password">
+    <input type="password" id="confirmPassword" placeholder="새 비밀번호 확인" autocomplete="new-password">
+    <div id="changePasswordError" role="alert"></div>
+    <button type="button" id="savePasswordBtn">변경 저장</button>
+    <button type="button" id="cancelPasswordBtn" class="cancel-password">취소</button>
+  </div>
 </div>
 </div>
   <div class="app">
@@ -490,31 +513,61 @@ date.textContent = `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}
 loadFromSupabase();
 startRealtime();
 
-const APP_PASSWORD = "1111";
-
+// 비밀번호는 이 브라우저에만 저장됩니다. 기존 Supabase 장비 데이터는 변경하지 않습니다.
+const PASSWORD_STORAGE_KEY = 'ut-system-login-password-v1';
+const DEFAULT_APP_PASSWORD = '1111';
+function getAppPassword() {
+  try { return localStorage.getItem(PASSWORD_STORAGE_KEY) ?? DEFAULT_APP_PASSWORD; }
+  catch (e) { return DEFAULT_APP_PASSWORD; }
+}
 function login() {
-  const value =
-    document.getElementById("passwordInput").value;
-
-  if (value === APP_PASSWORD) {
-    document.getElementById("loginScreen").style.display = "none";
+  const value = document.getElementById('passwordInput').value;
+  if (value === getAppPassword()) {
+    document.getElementById('loginError').textContent = '';
+    document.getElementById('loginScreen').style.display = 'none';
   } else {
-    document.getElementById("loginError").innerText =
-      "비밀번호가 올바르지 않습니다.";
+    document.getElementById('loginError').textContent = '비밀번호가 올바르지 않습니다.';
   }
 }
-
-document
-  .getElementById("loginBtn")
-  .addEventListener("click", login);
-
-document
-  .getElementById("passwordInput")
-  .addEventListener("keydown", e => {
-    if (e.key === "Enter") {
-      login();
-    }
-  });
+const changePanel = document.getElementById('passwordChangePanel');
+const changeError = document.getElementById('changePasswordError');
+function closePasswordChange() {
+  changePanel.hidden = true;
+  ['currentPassword','newPassword','confirmPassword'].forEach(id => document.getElementById(id).value = '');
+  changeError.textContent = '';
+}
+document.getElementById('changePasswordBtn').addEventListener('click', () => {
+  changePanel.hidden = !changePanel.hidden;
+  changeError.textContent = '';
+  if (!changePanel.hidden) document.getElementById('currentPassword').focus();
+});
+document.getElementById('cancelPasswordBtn').addEventListener('click', closePasswordChange);
+document.getElementById('savePasswordBtn').addEventListener('click', () => {
+  const current = document.getElementById('currentPassword').value;
+  const next = document.getElementById('newPassword').value;
+  const confirm = document.getElementById('confirmPassword').value;
+  if (current !== getAppPassword()) {
+    changeError.textContent = '현재 비밀번호가 올바르지 않습니다.'; return;
+  }
+  if (!next) {
+    changeError.textContent = '새 비밀번호를 입력하세요.'; return;
+  }
+  if (next !== confirm) {
+    changeError.textContent = '새 비밀번호 확인이 일치하지 않습니다.'; return;
+  }
+  try {
+    localStorage.setItem(PASSWORD_STORAGE_KEY, next);
+  } catch (e) {
+    changeError.textContent = '브라우저 저장이 차단되어 변경할 수 없습니다.'; return;
+  }
+  closePasswordChange();
+  document.getElementById('passwordInput').value = '';
+  document.getElementById('loginError').textContent = '비밀번호가 변경되었습니다. 새 비밀번호로 입장하세요.';
+});
+document.getElementById('loginBtn').addEventListener('click', login);
+document.getElementById('passwordInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') login();
+});
 async function notifyVendor(id) {
   const v = vend(id);
 
