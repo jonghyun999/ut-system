@@ -285,6 +285,24 @@ justify-content:center;
   .nav-portal-link:hover{text-decoration:underline;color:#4c1d95}
   .nav-portal-link:focus-visible{outline:2px solid #6d3df5;outline-offset:2px;border-radius:4px}
   @media(max-width:560px){.nav-portal-link{font-size:11px;padding:0 3px}}
+
+/* Mobile: fit all five equipment-summary columns, including progress, to viewport */
+@media (max-width: 560px) {
+  .vendor-grid, .vendor-grid .card, .vendor-grid .card .table {min-width:0 !important;max-width:100% !important;box-sizing:border-box !important;}
+  .vendor-grid .card .table {padding-left:4px !important;padding-right:4px !important;overflow-x:hidden !important;}
+  .vendor-grid .card .table .row {
+    width:100% !important;min-width:0 !important;
+    grid-template-columns:minmax(0,1.4fr) minmax(0,.8fr) minmax(0,.65fr) minmax(0,.7fr) minmax(0,1fr) !important;
+    column-gap:2px !important;
+  }
+  .vendor-grid .card .table .row > * {min-width:0 !important;padding-left:1px !important;padding-right:1px !important;font-size:clamp(9px,2.5vw,12px) !important;}
+  .vendor-grid .card .table .row > .cell {grid-template-columns:minmax(0,1fr) auto !important;gap:1px !important;}
+  .vendor-grid .card .table .row > .cell > b,
+  .vendor-grid .card .table .row > .cell > span:not(.pen) {grid-column:1 !important;justify-self:center !important;min-width:0 !important;}
+  .vendor-grid .card .table .row > .cell > .pen {grid-column:2 !important;justify-self:end !important;}
+  .vendor-grid .card .table .row > .right {min-width:0 !important;overflow:visible !important;white-space:nowrap !important;}
+  .vendor-grid .card .table .row .bar {width:90% !important;max-width:100% !important;min-width:0 !important;}
+}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
